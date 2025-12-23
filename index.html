@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>보오글 럭키드로우</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Do Hyeon', sans-serif;
+            background-color: #fff9db; 
+            color: #334155;
+            touch-action: manipulation;
+            overflow: hidden;
+        }
+
+        .stage-title {
+            font-family: 'Black Han Sans', sans-serif;
+            background: linear-gradient(to bottom, #FF8C00, #FFA500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1));
+        }
+
+        .rope-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 80px;
+            flex-shrink: 0;
+            z-index: 20;
+        }
+
+        .rope-line {
+            width: 14px;
+            height: 70vh;
+            background: 
+                linear-gradient(90deg, rgba(255,255,255,0.3) 0%, transparent 50%, rgba(0,0,0,0.1) 100%),
+                repeating-linear-gradient(
+                    45deg,
+                    #D97706 0px,
+                    #D97706 10px,
+                    #FCD34D 10px,
+                    #FCD34D 20px
+                );
+            border-radius: 10px;
+            box-shadow: 2px 4px 8px rgba(0,0,0,0.1);
+        }
+
+        #giant-bear {
+            position: absolute;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.8); /* 좀 더 작게 조정 */
+            z-index: 10;
+            pointer-events: none;
+            transition: all 0.5s ease;
+        }
+
+        .bear-hand {
+            transform-origin: 10% 90%;
+        }
+
+        .bear-hand.cutting {
+            animation: dynamicCut 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes dynamicCut {
+            0% { transform: rotate(0deg) scale(1); }
+            20% { transform: rotate(-60deg) scale(1.1); }
+            50% { transform: rotate(20deg) scale(1.2); }
+            100% { transform: rotate(0deg) scale(1); }
+        }
+
+        .rope-wrapper.broken {
+            transform: translateY(100vh) rotate(15deg) scale(0.5);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .id-tag {
+            margin-top: 15px;
+            background: #ffffff;
+            color: #1e293b;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border: 2px solid #fbbf24;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            white-space: nowrap;
+            max-width: 85px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            position: relative;
+            z-index: 30;
+        }
+
+        #rope-container {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 15px;
+            padding: 20px 40px;
+            height: calc(100vh - 220px);
+            transition: all 0.5s ease;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        #rope-container::-webkit-scrollbar { display: none; }
+
+        .btn-modern {
+            background: linear-gradient(180deg, #FCD34D 0%, #F59E0B 100%);
+            border-bottom: 4px solid #B45309;
+            color: #451a03;
+            transition: all 0.1s;
+        }
+        .btn-modern:active:not(:disabled) {
+            transform: translateY(2px);
+            border-bottom: 2px solid #B45309;
+        }
+
+        /* 라운드 알림 텍스트 */
+        #round-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: 5rem;
+            color: #f59e0b;
+            text-shadow: 4px 4px 0px #fff, -4px -4px 0px #fff, 4px -4px 0px #fff, -4px 4px 0px #fff, 0 10px 20px rgba(0,0,0,0.2);
+            z-index: 3000;
+            pointer-events: none;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.5s;
+            opacity: 0;
+            white-space: nowrap;
+        }
+        #round-overlay.show {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+
+        #sorry-text {
+            position: fixed;
+            top: 35%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            font-family: 'Gaegu', cursive;
+            font-size: 6rem;
+            color: #ef4444;
+            font-weight: bold;
+            text-shadow: 3px 3px 0px white, -3px -3px 0px white, 3px -3px 0px white, -3px 3px 0px white;
+            z-index: 1000;
+            pointer-events: none;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            white-space: nowrap;
+        }
+        #sorry-text.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        #candidate-intro {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.98);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .candidate-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 15px;
+            width: 100%;
+            max-width: 700px;
+            max-height: 70vh;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .candidate-item {
+            background: #fff;
+            border: 3px solid #fbbf24;
+            padding: 15px 10px;
+            border-radius: 20px;
+            text-align: center;
+            animation: popIn 0.5s ease forwards;
+            opacity: 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .bg-bright {
+            background: radial-gradient(circle, #fff9db 0%, #fff3bf 100%);
+        }
+
+        .header-panel {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid #fbbf24;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-bright">
+
+    <div id="round-overlay">1라운드 시작</div>
+    <div id="sorry-text">아이쿠!</div>
+
+    <!-- 설정 화면 -->
+    <div id="setup-screen" class="fixed inset-0 z-[500] bg-white p-6 flex flex-col overflow-y-auto">
+        <div class="max-w-md mx-auto w-full space-y-6 py-4">
+            <div class="text-center">
+                <h1 class="text-5xl stage-title mb-2">보오글 럭키드로우</h1>
+                <p class="text-slate-500 text-sm font-bold">이벤트 참여자 대상으로 진행되는 보오글 이벤트 게임</p>
+            </div>
+            
+            <div class="bg-white border-2 border-slate-200 p-6 rounded-3xl space-y-5 shadow-sm">
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-slate-700">👥 참가자 명단 (엔터로 구분)</label>
+                    <textarea id="id-input" class="w-full h-32 bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 text-sm focus:ring-2 focus:ring-yellow-400 outline-none text-slate-800" placeholder="참가자 이름을 한 줄에 하나씩 적어주세요"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold mb-1 text-slate-700">🏆 당첨자 수</label>
+                        <input type="number" id="winner-count" value="1" min="1" class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl p-3 text-center text-xl font-bold text-orange-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-1 text-slate-700">🎁 이벤트 선물</label>
+                        <input type="text" id="gift-name" value="보오글 세트" class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl p-3 text-sm text-center">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-slate-700">🖼️ 이벤트 선물 이미지</label>
+                    <div class="relative flex items-center justify-center border-2 border-dashed border-slate-300 rounded-2xl h-24 overflow-hidden bg-slate-50">
+                        <input type="file" id="gift-image-file" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" onchange="previewImage(this)">
+                        <div id="preview-container" class="text-center text-slate-400 text-xs font-bold">이미지 선택</div>
+                        <img id="image-preview" class="hidden h-full w-full object-contain">
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="w-full btn-modern font-black py-4 rounded-3xl text-2xl shadow-xl">이벤트 시작</button>
+        </div>
+    </div>
+
+    <!-- 게임 화면 -->
+    <div id="game-screen" class="hidden fixed inset-0 flex flex-col items-center overflow-hidden">
+        <div class="header-panel">
+            <div id="stage-display" class="text-4xl stage-title">READY</div>
+            
+            <div class="flex items-center gap-4">
+                <div class="bg-white px-6 py-1 rounded-full border-2 border-yellow-400 shadow-sm">
+                    <span class="text-xs text-slate-400 font-bold">생존</span>
+                    <span id="alive-count" class="text-2xl font-bold text-orange-500 ml-2">0</span>
+                </div>
+                <button id="next-button" onclick="handleCutAction()" class="btn-modern px-10 py-3 rounded-2xl font-black text-lg">자르기 준비!</button>
+            </div>
+        </div>
+
+        <div id="giant-bear">
+            <svg width="340" height="340" viewBox="0 0 100 100">
+                <circle cx="50" cy="120" r="70" fill="#8D5524" />
+                <circle cx="50" cy="60" r="40" fill="#8D5524" />
+                <circle cx="30" cy="35" r="10" fill="#8D5524" />
+                <circle cx="70" cy="35" r="10" fill="#8D5524" />
+                <circle cx="35" cy="55" r="3" fill="black" />
+                <circle cx="65" cy="55" r="3" fill="black" />
+                <ellipse cx="50" cy="70" rx="8" ry="6" fill="#D2B48C" />
+                <circle cx="50" cy="67" r="3" fill="#3D2B1F" />
+                <g id="bear-arm" class="bear-hand">
+                    <rect x="0" y="60" width="50" height="15" rx="7" fill="#8D5524" transform="rotate(-20 10 70)" />
+                    <g transform="translate(45, 45) rotate(10)">
+                        <rect x="0" y="0" width="30" height="8" rx="2" fill="#94a3b8" />
+                        <rect x="-5" y="-2" width="8" height="12" rx="2" fill="#475569" />
+                    </g>
+                </g>
+            </svg>
+        </div>
+
+        <div id="rope-container"></div>
+    </div>
+
+    <!-- 후보 소개 -->
+    <div id="candidate-intro">
+        <h2 class="text-4xl stage-title mb-8">최종 생존 후보</h2>
+        <div class="candidate-grid" id="candidate-grid-container"></div>
+    </div>
+
+    <!-- 결과 화면 -->
+    <div id="result-screen" class="hidden fixed inset-0 z-[600] bg-white flex flex-col items-center justify-center p-6 text-center">
+        <h1 class="text-5xl stage-title mb-10">🎉 축하합니다! 🎉</h1>
+        <div id="winners-container" class="flex flex-wrap justify-center gap-6 overflow-y-auto max-h-[60vh] w-full px-4"></div>
+        <button onclick="location.reload()" class="mt-12 bg-slate-100 text-slate-600 border-2 border-slate-200 px-12 py-3 rounded-3xl font-bold hover:bg-slate-200 transition-colors">다시 시작</button>
+    </div>
+
+    <audio id="break-sound" src="https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3"></audio>
+    <audio id="bgm" loop src="https://assets.mixkit.co/active_storage/sfx/131/131-preview.mp3"></audio>
+
+    <script>
+        let gameState = {
+            aliveParticipants: [],
+            currentStage: 1,
+            targetWinners: 1,
+            giftName: "",
+            giftImage: null,
+            isRoundIntroShown: false
+        };
+
+        const stageDialogs = {
+            1: ['싹뚝!!', '미안해요', '한번만더자를게요'],
+            2: ['최종후보자는', '누구일까'],
+            3: ['축하합니다']
+        };
+
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('image-preview').src = e.target.result;
+                    document.getElementById('image-preview').classList.remove('hidden');
+                    document.getElementById('preview-container').classList.add('hidden');
+                    gameState.giftImage = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function startGame() {
+            const rawIds = document.getElementById('id-input').value;
+            const ids = rawIds.split('\n').map(id => id.trim()).filter(id => id !== "");
+            
+            if (ids.length < 2) { alert("참가자를 최소 2명 이상 입력해주세요."); return; }
+            gameState.targetWinners = parseInt(document.getElementById('winner-count').value);
+            
+            gameState.giftName = document.getElementById('gift-name').value;
+            gameState.aliveParticipants = ids.map(id => ({ id, isAlive: true, element: null }));
+            gameState.currentStage = 1;
+            gameState.isRoundIntroShown = false;
+
+            const bgm = document.getElementById('bgm');
+            bgm.volume = 0.2;
+            bgm.play().catch(() => {});
+
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            initRopes();
+            
+            // 초기 버튼 텍스트 설정
+            document.getElementById('next-button').innerText = "1라운드 시작";
+        }
+
+        function initRopes() {
+            const container = document.getElementById('rope-container');
+            container.innerHTML = "";
+            gameState.aliveParticipants.forEach((p) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = "rope-wrapper";
+                wrapper.innerHTML = `<div class="rope-line"></div><div class="id-tag">${p.id}</div>`;
+                container.appendChild(wrapper);
+                p.element = wrapper;
+            });
+            document.getElementById('alive-count').innerText = gameState.aliveParticipants.length;
+            document.getElementById('stage-display').innerText = gameState.currentStage === 3 ? "최종 결승" : `${gameState.currentStage}라운드`;
+        }
+
+        async function showRoundIntro() {
+            const overlay = document.getElementById('round-overlay');
+            let text = "";
+            if(gameState.currentStage === 1) text = "1라운드 시작";
+            else if(gameState.currentStage === 2) text = "2라운드 시작";
+            else if(gameState.currentStage === 3) text = "최종 결승";
+            
+            overlay.innerText = text;
+            overlay.classList.add('show');
+            await new Promise(r => setTimeout(r, 1500));
+            overlay.classList.remove('show');
+            await new Promise(r => setTimeout(r, 500));
+            gameState.isRoundIntroShown = true;
+        }
+
+        function getStageTarget() {
+            const count = gameState.aliveParticipants.length;
+            if (gameState.currentStage === 1) return Math.max(Math.floor(count / 2), 1);
+            if (gameState.currentStage === 2) return Math.max(gameState.targetWinners * 2, 1);
+            return gameState.targetWinners;
+        }
+
+        async function handleCutAction() {
+            const btn = document.getElementById('next-button');
+            const arm = document.getElementById('bear-arm');
+            const sorryText = document.getElementById('sorry-text');
+            
+            btn.disabled = true;
+
+            // 라운드 인트로가 아직 안 나왔다면 인트로 먼저 보여주기
+            if (!gameState.isRoundIntroShown) {
+                await showRoundIntro();
+                btn.innerText = "싹둑 자르기!";
+                btn.disabled = false;
+                return;
+            }
+
+            const cutCounts = { 1: 3, 2: 2, 3: 1 };
+            const timesToCut = cutCounts[gameState.currentStage];
+            const currentTotal = gameState.aliveParticipants.length;
+            const targetTotal = getStageTarget();
+            const totalToEliminate = currentTotal - targetTotal;
+            
+            const eliminatePerCut = Math.ceil(totalToEliminate / timesToCut);
+
+            let allLosers = [...gameState.aliveParticipants].sort(() => Math.random() - 0.5).slice(0, totalToEliminate);
+            let currentWinners = gameState.aliveParticipants.filter(p => !allLosers.includes(p));
+
+            const dialogs = stageDialogs[gameState.currentStage];
+
+            for (let i = 0; i < timesToCut; i++) {
+                arm.classList.add('cutting');
+                
+                setTimeout(() => {
+                    const msg = dialogs[i % dialogs.length] || '';
+                    if(msg) {
+                        sorryText.innerText = msg;
+                        sorryText.style.color = gameState.currentStage === 3 ? "#10b981" : "#ef4444";
+                        sorryText.classList.add('show');
+                    }
+                }, 200);
+
+                await new Promise(r => setTimeout(r, 600));
+                
+                const sfx = document.getElementById('break-sound');
+                sfx.currentTime = 0;
+                sfx.play().catch(()=>{});
+
+                const losersThisTurn = allLosers.splice(0, eliminatePerCut);
+                losersThisTurn.forEach(l => l.element.classList.add('broken'));
+
+                await new Promise(r => setTimeout(r, 400));
+                
+                arm.classList.remove('cutting');
+                sorryText.classList.remove('show');
+                
+                await new Promise(r => setTimeout(r, 500));
+            }
+
+            gameState.aliveParticipants = currentWinners;
+            initRopes();
+
+            if (gameState.currentStage === 2) {
+                await new Promise(r => setTimeout(r, 1000));
+                await showAllCandidates();
+                gameState.currentStage = 3;
+                gameState.isRoundIntroShown = false;
+                btn.innerText = "최종 결승 시작";
+                btn.disabled = false;
+            } else if (gameState.currentStage === 3) {
+                setTimeout(showFinalResults, 500);
+            } else {
+                gameState.currentStage++;
+                gameState.isRoundIntroShown = false;
+                btn.innerText = `${gameState.currentStage}라운드 시작`;
+                btn.disabled = false;
+            }
+        }
+
+        async function showAllCandidates() {
+            const intro = document.getElementById('candidate-intro');
+            const grid = document.getElementById('candidate-grid-container');
+            grid.innerHTML = "";
+            
+            gameState.aliveParticipants.forEach((p, i) => {
+                const item = document.createElement('div');
+                item.className = "candidate-item";
+                item.style.animationDelay = `${i * 0.1}s`;
+                item.innerHTML = `
+                    <div class="text-4xl mb-2">🎁</div>
+                    <div class="text-slate-800 font-bold truncate text-base">${p.id}</div>
+                `;
+                grid.appendChild(item);
+            });
+
+            intro.style.display = "flex";
+            await new Promise(r => setTimeout(r, 3000)); 
+            intro.style.display = "none";
+        }
+
+        function showFinalResults() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            const container = document.getElementById('winners-container');
+            container.innerHTML = "";
+
+            gameState.aliveParticipants.forEach((winner, index) => {
+                setTimeout(() => {
+                    const card = document.createElement('div');
+                    card.className = "bg-white p-5 rounded-[2rem] border-4 border-yellow-400 shadow-xl flex flex-col items-center space-y-3 w-52 animate-bounce";
+                    card.innerHTML = `
+                        <div class="text-xs bg-orange-500 text-white px-4 py-1 rounded-full font-black uppercase">Winner</div>
+                        <div class="w-full h-36 bg-slate-50 rounded-2xl flex items-center justify-center overflow-hidden border-2 border-slate-100">
+                            ${gameState.giftImage ? `<img src="${gameState.giftImage}" class="h-full w-full object-cover">` : `<span class="text-5xl">🎁</span>`}
+                        </div>
+                        <div class="text-xl font-black text-slate-800 truncate w-full text-center">${winner.id}</div>
+                    `;
+                    container.appendChild(card);
+                }, index * 400);
+            });
+        }
+    </script>
+</body>
+</html>
